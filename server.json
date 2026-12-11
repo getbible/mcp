@@ -3,12 +3,12 @@
   "name": "net.getbible/mcp",
   "title": "GetBible",
   "description": "Read-only Bible, query, search, dictionary, commentary and bookmark APIs.",
-  "version": "2.1.4",
+  "version": "2.1.5",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "getbible-mcp",
-      "version": "2.1.4",
+      "version": "2.1.5",
       "transport": {
         "type": "stdio"
       }
