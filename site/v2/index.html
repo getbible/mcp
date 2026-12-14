@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GetBible MCP 2.0 documentation</title>
+  <title>GetBible MCP 2.x documentation</title>
   <meta name="description" content="All nine GetBible API contracts through MCP: scripture, query, search, dictionaries, commentaries and bookmarks.">
   <style>
     :root { color-scheme: light dark; --accent: #b9933f; --page: #10141a; --card: #1b222c; --text: #f3f5f7; --muted: #b9c2cc; }
@@ -25,12 +25,12 @@
 <body>
   <main>
     <header>
-      <p><a href="../">GetBible MCP</a> / Package 2.0 documentation</p>
+      <p><a href="../">GetBible MCP</a> / Package 2.x documentation</p>
       <h1>One connection. All GetBible APIs.</h1>
       <p>Scripture, query and search v2/v3; dictionaries, commentaries and public topic bookmarks v1. Available through hosted Streamable HTTP and local stdio.</p>
       <p>Public access is free, with no account or token required by default. Every operation is read-only, including search POST. Anonymous access is subject to the <a href="usage-policy.md">published rate limits</a>.</p>
       <p><strong>Official public MCP endpoint:</strong> <a href="https://mcp.getbible.net/"><code>https://mcp.getbible.net/</code></a>. Use Streamable HTTP at this exact root URL.</p>
-      <p>Scripture tools default to upstream v3, with v2 available explicitly. This documentation covers MCP package 2.0 and every listed upstream API version.</p>
+      <p>Scripture tools default to upstream v3, with v2 available explicitly. This documentation covers MCP package 2.x and every listed upstream API version.</p>
       <p><strong>Local command:</strong> <code>getbible-mcp --transport stdio</code></p>
     </header>
     <section>
@@ -44,7 +44,7 @@
         <a href="cache-policy.md"><strong>Cache policy</strong><br>Mandatory revalidation and invalidation rules.</a>
         <a href="examples.md"><strong>Examples</strong><br>Representative tool selections and calls.</a>
         <a href="manifest.json"><strong>OpenAPI catalog</strong><br>All nine upstream documents and exact included snapshots.</a>
-        <a href="tool-catalog.json"><strong>Tool catalog</strong><br>Static overview of the live MCP tools.</a>
+        <a href="tool-catalog.json"><strong>Tool catalog</strong><br>Tool purposes and availability by profile.</a>
       </div>
     </section>
     <section id="local-installation">
@@ -52,7 +52,9 @@
       <p>Connect a Python, JavaScript or PHP MCP client to <code>https://mcp.getbible.net/</code> using Streamable HTTP. Do not append <code>/mcp</code> or an upstream API version. To connect to another GetBible MCP host, use its complete endpoint URL. An ordinary application can also call the existing REST APIs directly.</p>
       <p>Honor HTTP 429 and <code>Retry-After</code>. For an optional MCP or API token, contact GetBible administrators and configure the issued token securely in your client's <code>Authorization: Bearer</code> header. See the <a href="usage-policy.md">usage policy</a> for details.</p>
       <p>To run the MCP server locally, install the Python package with <code>pipx install getbible-mcp</code> and configure your AI client to launch <code>getbible-mcp --transport stdio</code>.</p>
-      <p>This project ships one Python server package. It does not require separate npm or Composer server implementations.</p>
+      <h2>Choose a profile</h2>
+      <p>Start <code>getbible-mcp --transport stdio --profile study</code> for the 16 named study tools. The default <code>full</code> profile also provides the seven development and bulk tools. Both profiles support Streamable HTTP.</p>
+      <p>The server operator chooses the profile. Check <code>tools/list</code> on the connected server and use the matching <a href="examples.md">examples</a>. The hosted server can run a different version from this guide.</p>
     </section>
     <section class="warning">
       <h2>Required cache integrity</h2>

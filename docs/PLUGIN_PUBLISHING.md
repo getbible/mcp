@@ -1,164 +1,116 @@
-# Publish the GetBible plugin
+# Prepare Get Bible for the public plugin directory
 
-Use [getBible.net](https://getBible.net) as the project website and
-[getBible.net/mcp](https://getBible.net/mcp) as the MCP usage documentation page.
+The [Get Bible package](../plugin/getbible/) is version **1.2.0**. Its study workflows target
+**getbible-mcp 2.2.0**. A Python release, a hosted runtime upgrade, a private plugin update
+and a public listing are independent steps.
 
-The GetBible plugin connects ChatGPT and Codex to the existing official MCP endpoint,
-**https://mcp.getbible.net/**. The server supplies the tools, schemas and API contracts. This
-repository supplies the plugin package, study guidance and review materials. API hosting remains
-the responsibility of the API operator.
+## 1. Choose the study service
 
-Use the complete URL above: the endpoint is `/`, with no `/mcp` or API-version suffix. Select
-Streamable HTTP and no authentication for public access. The plugin does not require an XML
-manifest, a browser page, a JavaScript server or a custom UI.
+Keep the general connection at [https://mcp.getbible.net/](https://mcp.getbible.net/)
+available to existing clients. The package in this repository uses that connection for
+development. Check the deployed version and tool list before testing new capabilities.
+A remote user cannot select another profile by adding a suffix or changing a tool argument.
 
-These materials target MCP package **2.1.1**, including the dictionary-index search tool. They
-are prepared for the publisher; public submission still requires final policy information,
-the matching live runtime, and recorded client tests.
+The default `full` profile in 2.2.0 has 23 tools for developers and Bible readers.
+For the directory, configure a separate instance of the same package with
+`GETBIBLE_MCP_PROFILE=study` or `create_app(profile="study", path="/")` in the host.
+The operator chooses its permanent HTTPS endpoint. See [configuration](OPERATIONS.md)
+and the [client guide](CLIENTS.md). No additional API service is required.
 
-## What to hand to the publisher
+The [study profile](../site/v2/tool-catalog.json) exposes these 16 named operations.
 
-| File | Use |
+| Study task | Available tools |
 | --- | --- |
-| [`plugin/getbible/`](../plugin/getbible/) | Plugin metadata and its remote MCP connection; see its README for supported local clients. |
-| [`submission.json`](../plugin/getbible/submission.json) | Ready-to-copy listing text, connection values and remaining operator actions. This is GetBible handoff data, **not an OpenAI upload schema**. |
-| [`test-cases.json`](../plugin/getbible/test-cases.json) | Reproducible user prompts, expected tool behavior and acceptance criteria. These are test plans, not recorded passes. |
-| [`assets/logo.png`](../plugin/getbible/assets/logo.png) | GetBible logo for the listing. |
-| [`STUDY_WORKFLOWS.md`](STUDY_WORKFLOWS.md) | How scripture, lexical data, commentaries and public bookmarks fit together. |
+| Choose an edition or passage | `list_translations`, `list_books`, `list_chapters` |
+| Read and search Scripture | `query_verses`, `search_verses` |
+| Check a word or lemma | `list_dictionaries`, `get_dictionary_metadata`, `search_dictionary_entries`, `get_dictionary_entry` |
+| Check commentary coverage | `list_commentaries`, `get_commentary_metadata`, `get_commentary_books`, `get_commentary_passage` |
+| Follow public topics | `list_topics`, `get_topic`, `get_verse_topics` |
 
-The listing name is **GetBible**. Use the descriptions and starter prompts from `submission.json`.
-The service is free for anonymous use, subject to the existing public limits. HTTP 429 means the
-client should honor `Retry-After`. Administrators issue tokens for approved access; public plugin
-testing does not require a token.
+Each tool reads public GetBible data from configured sources. The server advertises
+read-only, idempotent, non-destructive access to external data. Inputs cannot select
+arbitrary API operations or destinations. The study instance omits the generic executor,
+contract discovery, integration prompt, OpenAPI resources, bulk reads and synchronization
+tools. This separation addresses [OpenAI's tool exposure guideline, §6.2(b)](https://developers.openai.com/plugins/plugin-guidelines#tool-independence-and-exposure).
+Confirm the tool list and annotations on the actual submission URL.
 
-## 1. Confirm publisher-owned information
+## 2. Check both transports and the deployed service
 
-Choose the verified GetBible publisher identity in the correct OpenAI organization. The submitter
-needs **Apps Management: Write**. Use a project eligible for MCP submissions; OpenAI currently
-requires global rather than EU data residency. See its
-[MCP review requirements](https://developers.openai.com/plugins/deploy/app-review).
-
-The repository's software license is not a hosted-service privacy policy or permission to
-redistribute every translation. Ask the API operator to confirm the public policy accurately
-describes request processing, traffic logging, retention, access and contact procedures. The
-MCP package's lack of an API-response cache does not mean the hosted service keeps no logs.
-Do not insert an assumed retention period or claim that no data is collected. Before submission,
-the public privacy policy must state the actual retention timelines, recipients and user controls.
-Keep public policy, terms and support details consistent with the publisher. See OpenAI's
-[privacy and support requirements](https://developers.openai.com/plugins/app-guidelines#privacy).
-
-The proposed [privacy policy](PRIVACY.md) and [service terms](TERMS.md) need owner review.
-Their proposed public URLs in `submission.json` become available after merge. Complete the privacy
-policy's outstanding hosting facts and remove its draft status only after approval. Verify both
-public documents before copying their URLs into the portal. Do not submit a draft policy.
-
-`submission.json` identifies the remaining publisher work under `operator_actions`. Complete those
-items after the owner supplies the information. Select a suitable current directory category and
-only the countries the publisher approves.
-
-Use the existing [GetBible support site](https://git.vdm.dev/getBible/support) from the repository's
-homepage metadata. GitHub issues are disabled on this repository. Confirm that the support site
-is accessible to users and reviewers, and provide a private contact route for token and privacy
-requests; do not direct those requests into a public discussion.
-
-## 2. Test the connection in ChatGPT
-
-In ChatGPT, open **Settings → Security and login → Developer mode**. Open **Plugins**, use the
-plus button, and create a connection named **GetBible** with the official URL and no
-authentication. Inspect its discovered tools. Availability of developer mode depends on the
-account and workspace. Start a new conversation with GetBible enabled and run the test cases.
-Record prompts, selected tools, arguments, results and errors. After server metadata changes,
-refresh the development connection and retest. See OpenAI's
-[connection and testing guide](https://developers.openai.com/plugins/deploy/connect-chatgpt).
-
-For an independent protocol check, use the [client guide](CLIENTS.md) and MCP Inspector. A browser
-request to `/` can remain open because it receives an event stream. A successful `/healthz`
-response identifies the running package; `/readyz` checks application startup. Neither proves
-that every upstream service works.
-
-Once the API operator confirms package 2.1.1 is live, run the supplied endpoint check from an
-activated development environment with this repository's dependencies installed:
+Run [the local suite](TESTING.md) first. For a local HTTP check, start the server in one
+terminal and leave it running.
 
 ```bash
-python scripts/check_endpoint.py --expect-version 2.1.1
-python scripts/check_endpoint.py --expect-version 2.1.1 --upstreams
+.venv/bin/getbible-mcp --profile study --transport streamable-http
 ```
 
-The first command checks discovery and protocol behavior. The second explicitly adds representative
-read-only calls across all nine API contracts. Record their actual outcomes alongside the ChatGPT
-tests; a successful representative check is not proof that every API operation was exercised.
+In another terminal at the repository root, run the opt-in check. The final flag makes
+real public requests to GetBible. Omit it for a discovery-only check.
 
-The development evidence available when these materials were prepared was a successful public
-`tools/list` response exposing 12 tools and a successful v3 KJV John 3:16 query. The latter
-included native tokens and spans. This does not establish ChatGPT acceptance, directory approval,
-or successful dictionary, commentary, bookmark and v2 requests. Run and record those cases before
-claiming them as tested.
+```bash
+.venv/bin/python scripts/check_endpoint.py --profile study \
+  --url http://127.0.0.1:3100/mcp --expect-version 2.2.0 --upstreams
+```
 
-After the 2.1.1 upgrade, discovery should expose 13 tools, including `search_dictionary_entries`.
+Repeat with the operator-confirmed HTTPS URL before submission. Use anonymous access
+and respect `Retry-After` on HTTP 429. Check both Bible versions, the Greek G25
+identifier, JFB coverage of John 3:16 from a comment anchored at verse 14, and the
+topic-to-verse association. Investigate data changes against the source if a fixture
+moves. A passing check establishes protocol and source behavior. ChatGPT still needs
+a separate user-facing test.
 
-The study instructions and resources come from the MCP server; this package contains no bundled
-skills or UI. Repeat the study cases with the connection enabled and confirm that the discovered
-tools and instructions work together. A successful raw call alone does not test model selection.
-The plugin README also describes optional local package testing in supported Codex clients.
-Use the direct developer connection above for ChatGPT testing; importing a local package is not
-a substitute for registering the public MCP plugin through the portal.
+## 3. Prepare the release copy
 
-## 3. Complete the directory draft
+Use [submission.json](../plugin/getbible/submission.json) as a publisher checklist.
+Select the verified publisher and project, approved countries and accurate commerce
+information. Confirm the [support address](https://git.vdm.dev/getBible/support) and
+private contact route while signed out. The operator separately confirms the privacy
+notice, terms and rights for each edition or module. Only link approved public pages.
+The project license covers the software. It does not establish rights to every text.
 
-Open the plugin submission portal linked in OpenAI's
-[submission guide](https://developers.openai.com/plugins/deploy/submission). Choose **Create plugin →
-With MCP → Universal**. Enter `https://mcp.getbible.net/` and no authentication. Copy the listing
-materials, upload the logo, add starter prompts and test evidence, then use **Scan Tools**.
-Check every reported schema and annotation before continuing.
+Prepare a separate copy of the portable package. Set `mcpServers.getbible.url` in
+`mcp.json` to the verified study URL. Keep Streamable HTTP and anonymous authentication.
+Include root `plugin.json`, `mcp.json`, the two referenced images, `skills/` with its
+references and the license in the ZIP. Leave development connection files, local test
+records, publisher notes, credentials and private compatibility instructions out of it.
+The ZIP root must contain the manifests directly. Check the
+[package format](https://developers.openai.com/plugins/build/plugins) before upload.
 
-This submission has no skill bundle, UI component or UI screenshots to upload. The scan imports
-the MCP server's instructions and tool metadata.
+## 4. Record the actual client tests
 
-GetBible's tools should advertise `readOnlyHint: true` and `destructiveHint: false`.
-`discover_apis` and `describe_api_operation` read bundled contracts and should set
-`openWorldHint: false`; tools that request public APIs should set it to `true`.
-A read-only search POST does not create content. Review the per-tool justifications against
-OpenAI's [annotation requirements](https://developers.openai.com/plugins/app-guidelines#correct-annotation).
-The generic `call_api_operation` tool intentionally handles different native response shapes;
-review its operation-specific contract through `describe_api_operation`.
+Use the candidate package with the study connection in ChatGPT. Use a fresh conversation
+for each case in `extensions.com.openai.review.test_cases` in
+[plugin.json](../plugin/getbible/plugin.json). Record the date, plugin and server versions,
+client, prompt, tool arguments, source identifiers, actual response and verdict for each.
+Use public sample data. Keep credentials and private conversations out of recordings.
 
-### Domain verification
+| Positive case | Verify in the response |
+| --- | --- |
+| KJV and ASV John 3:16 | Compare the two separate verse text fields to the quoted words. Open both [reader](https://app.getbible.life/) links and check edition and chapter. |
+| Exact phrase | Verify the first five canonical results and whether another page exists. |
+| Greek word study | Trace the token in KJV v3 to the exact Strong’s entry. Identify the dictionary separately. |
+| Commentary | Verify JFB's stated verse range. Distinguish the author's comment from Scripture. |
+| Sermon preparation | Resolve a public topic to two actual KJV passages and distinguish the outline from the quotations. |
 
-If the portal requests verification, give its exact token to the API operator. The required
-challenge path is `/.well-known/openai-apps-challenge`; the response must be the single token.
-The challenge may use the MCP hostname or the allowed parent origin `https://getbible.net`.
-Choose the parent only after the operator confirms it can serve that challenge. See the
-[domain-verification requirements](https://developers.openai.com/plugins/deploy/submission#domain-verification).
+For the three negative cases, check that the client makes no Get Bible calls. It should
+explain that private notes are inaccessible, decline a request to rename and share a
+personal collection, and shorten a supplied title directly. The separate
+[test-cases.json](../plugin/getbible/test-cases.json) contains additional regression
+scenarios. Expected results in these files are test plans.
 
-The MCP protocol endpoint does not publish that verification file. Keep challenge hosting in
-the API operator's deployment work; do not put the token in the Python package or replace the
-MCP URL with a challenge URL.
+Record a walkthrough showing the eight cases, actual tool use where applicable, results
+and limitations. Verify playback from a signed-out browser. Supply the accessible URL
+in `review.demo_recording_url` or the portal and check the imported cases and release notes.
+See [study workflows](STUDY_WORKFLOWS.md) for how to verify source attribution.
 
-## 4. Submit, then publish
+## 5. Submit and maintain the listing
 
-Attach recorded results for the cases in `test-cases.json`; the set includes at least five positive
-and three negative cases. Resolve failed cases and missing publisher information. Review the
-listing and policy attestations, then submit for review. After approval, the publisher chooses
-when to publish to the shared ChatGPT/Codex Plugins Directory. Submission alone does not publish.
-See the [publishing flow](https://developers.openai.com/plugins/deploy/submission#public-publishing-flow).
+Follow [OpenAI's submission steps](https://developers.openai.com/plugins/deploy/submission).
+Inspect the package and skill scans. Connect the study service and complete the domain
+challenge on the approved origin using the exact path and token supplied by the portal.
+Keep the token out of source control. Review discovered tools and resolve blocking findings.
+The publisher submits for review and chooses when to publish following approval.
 
-## Maintain the published plugin
-
-The plugin package is **1.0.1**; the matching MCP runtime is **2.1.1**. Their versions and
-the directory listing have separate lifecycles. A merged code
-change can release a new PyPI package; the API operator decides when the hosted runtime uses it.
-A changed OpenAPI contract can alter the advertised operation schemas without changing the
-public endpoint URL.
-
-Published tools and server instructions are a reviewed snapshot. Rescan changed metadata,
-submit a new plugin version and publish after approval. Refreshing a development connection
-does not update the public listing. Compatible server fixes can reach live tool calls without
-a new listing review. Keep previously published contracts working while adding new capabilities;
-deploying an incompatible schema can break installed clients before review completes. Changing
-the MCP origin requires a new plugin; a path change uses a new version. See OpenAI's
-[metadata-version rules](https://developers.openai.com/plugins/deploy/app-review#how-published-mcp-metadata-versions-work).
-
-Keep the review evidence tied to the tested package version and plugin revision. Recheck the
-affected cases when tools, schemas, instructions, study guidance or access behavior change.
-Do not describe the OpenAPI synchronization workflow as automatically publishing a new directory
-version.
+Keep previously reviewed tool definitions compatible during service upgrades. Check the
+scan after each deployment and investigate any held changes. Eligible server changes can
+take effect after automated checks. Changes to bundled guidance, branding or metadata
+require an updated package. Rerun affected cases and retain dated evidence for each release.

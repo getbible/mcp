@@ -1,11 +1,11 @@
 # GetBible API integration guide
 
 GetBible MCP exposes scripture, reference lookup and full-text search in v2 and v3, plus dictionaries,
-commentaries and public topic bookmarks in v1. Both stdio and Streamable HTTP expose the same tools,
-resources and integration prompt. The official public Streamable HTTP endpoint is
+commentaries and public topic bookmarks in v1. Both stdio and Streamable HTTP expose the same capabilities
+for each profile. The official public Streamable HTTP endpoint is
 [`https://mcp.getbible.net/`](https://mcp.getbible.net/). Use this exact root URL, without appending
 `/mcp` or an API version. Another GetBible MCP host may supply its own complete endpoint URL.
-Select the upstream version with `api_version`. This is the MCP package 2.0 guide, independent of
+Select the upstream version with `api_version`. This is the MCP package 2.x guide, independent of
 upstream API version numbering.
 
 Access is free, with no account or token required by default. Anonymous MCP requests have the same
@@ -13,7 +13,18 @@ limits as public search. Honor HTTP 429 and `Retry-After`; use backoff for retri
 administrators for an optional token for MCP or any API endpoint, and send an issued token securely
 through your client's `Authorization: Bearer` header. See the [usage policy](usage-policy.md).
 
+## Choose a profile
+
+The server host selects the profile at startup. Check `tools/list` against the
+[tool catalog](tool-catalog.json) and use the named [study examples](examples.md) for
+reading, search, lexical study, commentary and public topics. The **study** profile
+offers those operations plus usage, cache and study guides. The default **full** profile
+also offers bulk Scripture, hash tools, an integration prompt and the API discovery
+workflow below. A remote service can run an older version than this checkout.
+
 ## Discover before calling
+
+The following procedure applies to the full profile.
 
 1. Call `discover_apis` for the service/version catalog and source OpenAPI URLs.
 2. Call `describe_api_operation` with a `service` and `api_version` to list operations; add
@@ -47,8 +58,11 @@ The bookmark contract has a relative server URL; resolve it against its upstream
 ## Scripture and translation metadata
 
 Use `list_translations`, `list_books` and `list_chapters` to discover data in a chosen `api_version`.
-Use `get_scripture` for a whole translation, book or chapter. Scripture tools default to v3;
-pass `"api_version": "v2"` for v2.
+In the study profile, `list_translations` filters by language, code, name or abbreviation
+with `query`. It accepts `limit` from 1 to 25 (default 10) and `offset` from 0. Use
+`next_offset` for more editions. The full profile returns the complete catalog and provides
+`get_scripture` for a whole translation, book or chapter. Scripture tools default to v3.
+Pass `"api_version": "v2"` for v2.
 
 | Scope | v2 example | v3 example |
 |---|---|---|
@@ -69,7 +83,7 @@ invent missing annotations. Span token indexes are zero-based and inclusive; dis
 are one-based and inclusive, with zero meaning unlocated. Read the version's schema before rendering
 or linking these structures.
 
-Use `get_hash`, `get_hash_manifest` and `check_for_updates` for scripture SHA-1 values. The generic
+In the full profile, use `get_hash`, `get_hash_manifest` and `check_for_updates` for scripture SHA-1 values. The generic
 operation tool additionally covers catalog/checksum-file hashes and the text indexes published by
 v2. Do not infer a v3 text route from a v2 route.
 
@@ -88,8 +102,8 @@ hashes. Use the static API when full chapter editorial content is needed.
 
 ## Full-text search
 
-Use `search_verses` for the normal search flow and `call_api_operation` for every documented GET/POST
-form. Search POST is read-only. Both methods share the implementation, with precedence: path,
+Use `search_verses` for normal search. It defaults to five results in study and 100 in full.
+The full profile also provides `call_api_operation` for all documented GET/POST forms. Search POST is read-only. Both methods share the implementation, with precedence: path,
 query parameters, JSON body, configured defaults. Prefer canonical versioned routes over aliases.
 A reference supplied as search text performs reference lookup and bypasses full-text filters.
 
@@ -116,12 +130,11 @@ metadata includes total/returned, offset/limit/has_more, criteria and engine/cac
 
 ## Dictionaries and lexical lookup
 
-Start with `listDictionaries`, then `getDictionaryMetadata` and `getDictionaryIndex` in service
-`dictionaries`, version `v1`. The index supplies exact entry IDs; fetch them with
-`getDictionaryEntry`. Strong's dictionaries expose tokens such as `G3056` and `H0430`; use the index
-instead of guessing padding or constructing a slug from a displayed word. Dictionary entries retain
-definitions, links and scripture references. Bulk dictionaries, build information, build reports,
-JSON Schemas and the SHA-256 manifest are also available through their documented operations.
+Use `list_dictionaries` to select a published ID and `get_dictionary_metadata` to check
+its licence and source. Use `get_dictionary_entry` with an exact ID from an index or a
+supported Strong's token. Preserve IDs such as `G3056` and `H0430`, including occurrence
+suffixes. The full profile also provides the complete `getDictionaryIndex` operation,
+bulk dictionaries, build reports, JSON Schemas and the SHA-256 manifest.
 
 For interactive word lookup, call `search_dictionary_entries` with the discovered module ID and
 word or alias. It fetches the current index and returns a bounded page of unchanged matching
@@ -134,26 +147,29 @@ relationship. See the MCP resource `getbible://docs/study-workflows` and [exampl
 
 ## Commentaries and introductions
 
-Start with `listCommentaries`, then `getCommentaryMetadata` and `getCommentaryBooks` in service
-`commentaries`, version `v1`. Retrieve a chapter with `getCommentaryChapter`, or use book/whole-module
-operations for bulk access. Discover coverage instead of assuming a comment exists for every verse.
-Books can range from 1 to 83. Chapter 0 is a book introduction, and verse 0 is a chapter introduction.
-A comment is published once at its lowest covered verse; retain its coverage/reference information.
-For a requested verse, include all comments whose `verses` array contains it (or whose single
-`verse` equals it when no range is present). Do not match only the first verse of a range.
-Build records, JSON Schemas and the SHA-256 manifest are available too.
+Select a published module from `list_commentaries`. Use `get_commentary_metadata` for
+attribution and `get_commentary_books` for coverage. Books can range from 1 to 83.
+Use `get_commentary_passage` for a single verse or an inclusive interval ending at
+`end_verse`. The server filters the chapter by each entry's explicit `verses`, falling
+back to `verse` only if that array is absent. A comment can begin before the selection.
+Empty `data.entries` indicates no match in the fetched chapter. Request verse 0 separately
+for an introduction, using chapter 0 for book introductions. The full profile also provides
+the original chapter, book and whole-module operations.
 
 ## Public bookmarks and topic names
 
-Service `bookmarks`, version `v1`, is a public topic dataset. `getIndex` describes resource paths;
-`getTopics` lists summaries; `getTopic` returns one topic and its verse coordinates. `getBook` and
-`getChapter` find topics associated with scripture, while `getLocales` and `getLocale` provide
-localized names. Fall back to the English topic name when a translation is missing.
+Use `list_topics` with optional `query` and `locale` to find topic summaries by ID,
+name, alias or localized name. When supplied, `locale_source` and `locale_cache` apply to
+the localized names. Keep the English name when the translation is absent. Use
+`get_verse_topics` to read a verse's `data.topic_ids` in the 66-book bookmark catalog.
+Pass a returned `topic_id` to `get_topic`, then resolve selected `[book, chapter, verse]`
+coordinates through `query_verses` in the requested edition.
 
-Bookmarks contain references, not scripture text. Resolve coordinates through the selected scripture
-API version and translation. `getCatalog`, `getAll` and `getChecksums` support bulk consumers. There
-are no HTTP operations for personal bookmark creation, editing or deletion, and no query filtering
-or pagination to invent for this static dataset.
+Both `list_topics` and `get_topic` page the static documents on the MCP server. Use `limit`
+from 1 to 100 (default 20), `offset` from 0 and the returned `next_offset`. The underlying
+static HTTP routes do not accept filters or pagination. The full profile includes bulk
+operations such as `getCatalog`, `getAll` and `getChecksums`. The service cannot read or
+change a person's private bookmarks.
 
 ## Integration and caching
 

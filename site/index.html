@@ -29,7 +29,7 @@
     <article>
       <div class="eyebrow">GetBible · Model Context Protocol</div>
       <h1>Scripture access built for AI.</h1>
-      <p class="lead">Read scripture, resolve references, search verses and explore dictionaries, commentaries and topic bookmarks. GetBible MCP 2.0 covers all nine API contracts through one Python package and a shared MCP interface.</p>
+      <p class="lead">Read scripture, resolve references, search verses and explore dictionaries, commentaries and topic bookmarks. GetBible MCP 2.x covers all nine API contracts through one Python package and a shared MCP interface.</p>
       <p>Scripture, query and search support v2 and v3. Dictionaries, commentaries and bookmarks support v1. Public access is free, with no account or token required by default.</p>
       <div class="actions">
         <a class="button primary" href="https://getBible.net/mcp">Read the documentation</a>
@@ -45,8 +45,9 @@
       <h2>Local connection</h2>
       <p>Install the GetBible MCP package and configure the client to launch:</p>
       <p><code>getbible-mcp --transport stdio</code></p>
-      <h2>Discover, inspect, read</h2>
-      <p>Discover available APIs, inspect an operation's complete contract, then call it. Familiar scripture tools remain available, and v3 results retain lexical tokens, spans and paragraph markers.</p>
+      <h2>Choose a server profile</h2>
+      <p>Add <code>--profile study</code> for named Scripture, dictionary, commentary and public topic tools. The default <code>full</code> profile also exposes the complete API contracts, operation selection and bulk reads.</p>
+      <p>Check the connected server’s <code>tools/list</code> for available operations. See the <a href="v2/tool-catalog.json">tool catalog</a> and <a href="v2/examples.md">study examples</a>.</p>
       <h2>Content freshness</h2>
       <p>The MCP does not persist upstream results. Downstream caches must honor the 30-day maximum, shorter HTTP freshness and published checksums. Query and search are non-cacheable by default.</p>
       <p>Preserve translation and study-module rights from their catalogs and metadata. See the <a href="v2/cache-policy.md">cache policy</a> and <a href="v2/usage-policy.md">usage policy</a>.</p>

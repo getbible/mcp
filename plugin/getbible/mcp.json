@@ -3,8 +3,14 @@
   "mcpServers": {
     "getbible": {
       "type": "streamable-http",
-      "url": "https://mcp.getbible.net/"
+      "url": "https://mcp.getbible.net/",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "none"
+          }
+        }
+      }
     }
   }
 }
-

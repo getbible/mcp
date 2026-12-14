@@ -22,13 +22,19 @@ def build_parser() -> argparse.ArgumentParser:
         default=os.getenv("GETBIBLE_MCP_TRANSPORT", "stdio"),
         help="Transport to run (default: stdio).",
     )
+    parser.add_argument(
+        "--profile",
+        choices=("full", "study"),
+        default=os.getenv("GETBIBLE_MCP_PROFILE", "full"),
+        help="Expose all developer tools or only dedicated Bible study tools (default: full).",
+    )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> None:
     args = build_parser().parse_args(argv)
-    runtime = create_runtime()
+    runtime = create_runtime(profile=args.profile)
 
     if args.transport == "stdio":
         runtime.mcp.run(transport="stdio")

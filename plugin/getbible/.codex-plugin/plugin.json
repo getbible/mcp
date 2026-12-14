@@ -1,7 +1,7 @@
 {
   "name": "getbible",
-  "version": "1.0.1",
-  "description": "Read and search Bible translations, dictionaries, commentaries and public study topics.",
+  "version": "1.2.0",
+  "description": "Study Bible passages, compare translations, follow public topics and prepare sermons with verified references.",
   "author": {
     "name": "GetBible",
     "url": "https://getBible.net"
@@ -17,28 +17,25 @@
     "study",
     "mcp"
   ],
-  "mcpServers": "./.mcp.json",
   "interface": {
-    "displayName": "GetBible",
-    "shortDescription": "Read and study the Bible with scripture search, dictionaries, commentaries and public topics.",
-    "longDescription": "GetBible brings read-only Bible study tools into your conversation. Retrieve passages, compare available translations and API versions, search scripture, inspect original-language annotations where supplied, and consult published dictionaries, commentaries and public bookmark topics. The tools preserve returned verse data and identify the sources used. Study guidance connects these resources through references and identifiers actually present in the data, keeps quotations separate from interpretation, and reports missing coverage. One connection covers Bible, reference-query and search APIs v2/v3, plus dictionaries, commentaries and bookmarks v1. Public access is free without an account, subject to traffic limits. Content remains subject to its publisher's rights.",
-    "developerName": "GetBible",
-    "category": "Education",
+    "displayName": "Get Bible",
+    "shortDescription": "Search and study Scripture",
+    "longDescription": "Look up Bible passages, compare translations and search for words or phrases. Follow public study topics to the verses they cite. Explore Hebrew and Greek word entries where the text provides identifiers, and read attributed commentary where it covers the passage. Prepare Bible studies or sermon outlines with Scripture quotations kept separate from interpretation and links to the relevant chapters in the Get Bible reader. This read-only connection uses public resources and cannot access personal notes or change bookmarks.",
+    "category": "Education & Research",
     "capabilities": [
       "Read"
     ],
-    "websiteURL": "https://getBible.net",
-    "privacyPolicyURL": "https://github.com/getbible/mcp/blob/main/docs/PRIVACY.md",
-    "termsOfServiceURL": "https://github.com/getbible/mcp/blob/main/docs/TERMS.md",
+    "websiteURL": "https://getbible.net/mcp/",
+    "supportURL": "https://git.vdm.dev/getBible/support",
     "defaultPrompt": [
-      "Read John 3:16-18 in the King James Version and identify the sources.",
-      "Find passages containing the phrase love one another in the King James Version.",
-      "Help me study John 3:16 using the original-language annotations and available dictionary entries.",
-      "Find published commentary covering John 3:16 and distinguish it from the Bible text.",
-      "Find public bookmark topics associated with John 3:16 and read their cited passages."
+      "Compare John 3:16 in KJV and ASV. Quote each exactly and link to both chapters.",
+      "Study mercy in Luke 10:25–37. Show the text behind each point and suggest questions for a small group.",
+      "Prepare a sermon outline on spiritual rebirth using public topics and verified KJV passages."
     ],
     "brandColor": "#BC962C",
     "composerIcon": "./assets/composer-icon.png",
     "logo": "./assets/logo.png"
-  }
+  },
+  "mcpServers": "./.mcp.json",
+  "skills": "./skills"
 }
