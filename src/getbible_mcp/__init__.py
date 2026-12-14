@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 if TYPE_CHECKING:
     from starlette.applications import Starlette
@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from getbible_mcp.config import Settings
     from getbible_mcp.server import ServerRuntime
 
-__version__ = "2.1.5"
+__version__ = "2.2.0"
 __all__ = ["__version__", "create_app", "create_runtime"]
 
 
@@ -20,15 +20,19 @@ def create_runtime(
     api_client: GetBibleClient | None = None,
     *,
     streamable_http_path: str = "/mcp",
+    profile: Literal["full", "study"] | None = None,
 ) -> ServerRuntime:
     """Build a runtime exposing the same tools over HTTP or stdio.
 
+    Select the study profile to expose only dedicated Bible study operations.
     The embedding host must run the returned app's ASGI lifespan. The HTTP path
     can be the root or a named endpoint; API versions are selected by each tool call.
     """
     from getbible_mcp.server import create_runtime as build_runtime
 
-    return build_runtime(settings, api_client, streamable_http_path=streamable_http_path)
+    return build_runtime(
+        settings, api_client, streamable_http_path=streamable_http_path, profile=profile
+    )
 
 
 def create_app(
@@ -36,6 +40,7 @@ def create_app(
     api_client: GetBibleClient | None = None,
     *,
     path: str = "/mcp",
+    profile: Literal["full", "study"] | None = None,
 ) -> Starlette:
     """Create an embeddable ASGI application.
 
@@ -46,4 +51,5 @@ def create_app(
 
     from starlette.applications import Starlette
 
-    return cast(Starlette, create_runtime(settings, api_client, streamable_http_path=path).app)
+    runtime = create_runtime(settings, api_client, streamable_http_path=path, profile=profile)
+    return cast(Starlette, runtime.app)

@@ -15,9 +15,10 @@ transports:
 - **Streamable HTTP** at the official endpoint [https://mcp.getbible.net/](https://mcp.getbible.net/), or another host's MCP URL
 - **stdio** for developers who install the package and let an AI client launch it locally
 
-Both transports expose exactly the same tools, resources, prompts, validation, and scripture-cache
-integrity rules. Scripture tools default to upstream v3; select `api_version: "v2"` explicitly for
-upstream v2. Dictionary, commentary and bookmark operations use v1.
+Choose **study** for Bible reading, translation comparison, word studies, commentary and public
+topics. The default **full** profile also supports developer workflows across the complete
+GetBible API. Each profile exposes the same capabilities over both transports. Scripture tools
+default to v3 and accept `api_version: "v2"`. Dictionaries, commentaries and public topics use v1.
 
 ## Connect to the official endpoint
 
@@ -26,10 +27,10 @@ Add that exact URL to your AI application's remote MCP connections and select **
 The domain root is the protocol endpoint; do not append `/mcp` or an API version.
 The [MCP usage page](https://getBible.net/mcp) explains how to connect and use the service.
 
-One connection provides Bible retrieval, reference lookup, full-text search, dictionaries,
-commentaries and public bookmarks across all supported API versions. Your client can discover
-tools, read the complete API contracts and use the integration-planning prompt. All operations
-are read-only; select upstream versions through tool arguments.
+Use `tools/list` to check the connected server. A package release and its deployment happen
+independently. An older server can still offer the original 13 tools. The host chooses the
+profile when starting the server. Changing a remote URL suffix or a tool argument cannot
+switch profiles.
 
 Public access is free and needs no account or token. It uses the same default anonymous traffic
 limits as GetBible search. Excess traffic receives HTTP `429`; honor `Retry-After` and reduce your
@@ -40,13 +41,13 @@ administrators. See the [access policy](site/v2/usage-policy.md) for limits and
 You can also connect to a privately operated instance using the URL supplied by its operator.
 The Python library supports configurable endpoint URLs and local stdio clients.
 
-For ChatGPT and Codex, the [plugin package](plugin/getbible/) includes GetBible branding and the
-official connection configuration. The [publishing handoff](docs/PLUGIN_PUBLISHING.md) contains
-listing text, client tests and the steps for the person submitting it. The package is prepared
-for review; this repository does not claim that the public directory listing is already approved.
+For ChatGPT and Codex, see the [plugin package](plugin/getbible/) and
+[publishing guide](docs/PLUGIN_PUBLISHING.md). A public submission needs a verified study
+endpoint and successful client tests.
 
-For definitions and study material, follow the [dictionary and commentary guide](docs/STUDY_WORKFLOWS.md).
-It explains module discovery, entry identifiers, related entries, introductions and verse ranges.
+The [study guide](docs/STUDY_WORKFLOWS.md) and [examples](site/v2/examples.md) show how to
+verify a quotation, find the Greek identifier for a word, check commentary ranges and follow
+a public topic to its Scripture references.
 
 ## API coverage
 
@@ -59,10 +60,8 @@ It explains module discovery, entry identifiers, related entries, introductions 
 | `commentaries` | v1 | Catalogs, metadata, book/chapter commentary, introductions and checksums | [v1](https://commentaries.getbible.net/v1/openapi.json) |
 | `bookmarks` | v1 | Public topics, verse associations, localized names and checksums | [v1](https://bookmarks.getbible.net/v1/openapi.json) |
 
-The package includes the complete upstream OpenAPI documents. Agents can discover services, inspect
-an operation's exact parameters and response schemas, then execute that operation. This covers the
-whole API surface without requiring a separate MCP tool for every HTTP route. Native upstream JSON
-is preserved, including v3 verse tokens, spans, paragraph markers and additional fields.
+The full profile publishes all nine upstream OpenAPI documents and supports operation discovery
+and execution. Both profiles preserve native verse text, v3 tokens, spans and paragraph markers.
 
 ## What the two transports mean
 
@@ -96,17 +95,43 @@ GetBible API usage agreement.
 
 ## MCP capabilities
 
-### Tools
+### Study tools
+
+Both profiles offer these 16 read-only tools. Start a local study server with
+`getbible-mcp --transport stdio --profile study`. For Streamable HTTP, see
+[client setup and verification](docs/CLIENTS.md#verify-a-remote-endpoint).
 
 | Tool | Purpose |
 |---|---|
 | `list_translations` | Discover translations, copyright information, metadata, scope, and catalog hashes. |
 | `list_books` | Discover numbered and localized book names and hashes. |
 | `list_chapters` | Discover chapters and chapter hashes. |
-| `get_scripture` | Retrieve a complete translation, book, or chapter with a consistency-checked hash. |
 | `query_verses` | Resolve selected/grouped verses, retaining native version-specific data. |
 | `search_verses` | Search scripture with the upstream filters and pagination. |
-| `search_dictionary_entries` | Find a bounded page of dictionary entry IDs by key, alias or index search text; fetch definitions through the documented entry operation. |
+| `list_dictionaries` | Find available dictionaries and lexicons by ID, language and Strong’s prefix. |
+| `get_dictionary_metadata` | Check a dictionary’s source, rights and coverage. |
+| `search_dictionary_entries` | Find a page of matching IDs by headword, alias or identifier. |
+| `get_dictionary_entry` | Read one entry by its exact ID with its links and citations. |
+| `list_commentaries` | Find the published commentary modules and their IDs. |
+| `get_commentary_metadata` | Check a commentary’s attribution, rights and versification. |
+| `get_commentary_books` | Discover which books and chapters a module covers. |
+| `get_commentary_passage` | Select comments covering a verse or intersecting an inclusive range in one chapter. |
+| `list_topics` | Browse and search public topic summaries and localized names. |
+| `get_topic` | Read a page of a topic’s Scripture coordinates. |
+| `get_verse_topics` | List public topic IDs associated with a specific verse. |
+
+In the study profile, `list_translations` accepts `query`, `limit` and `offset` and returns ten
+editions per page by default. Use `next_offset` for the next page. `search_verses` defaults to
+five matches. The full profile preserves the original complete translation catalog and search
+defaults. Use the advertised schema for the connected profile.
+
+### Additional tools in the full profile
+
+The default profile also includes these seven tools for a total of 23.
+
+| Tool | Purpose |
+|---|---|
+| `get_scripture` | Retrieve a complete translation, book, or chapter with a consistency-checked hash. |
 | `get_hash` | Read one translation, book, or chapter `.sha` value. |
 | `get_hash_manifest` | Read bulk checksum data for scheduled cache sweeps. |
 | `check_for_updates` | Compare stored hashes and receive exact invalidation actions. |
@@ -124,15 +149,12 @@ several versions.
 
 ### Resources
 
-- `getbible://docs/api` — complete integration guide
 - `getbible://docs/cache-policy`
 - `getbible://docs/usage-policy`
-- `getbible://docs/study-workflows` — dictionary entries, relationships and commentary coverage
-- `getbible://openapi/{service}/{version}` — complete contracts, for example `getbible://openapi/search/v3`
+- `getbible://docs/study-workflows` — study workflows and source attribution
 
-### Prompt
-
-- `design_getbible_integration`
+The full profile also publishes `getbible://docs/api`, all nine
+`getbible://openapi/{service}/{version}` contracts and the `design_getbible_integration` prompt.
 
 ## Mandatory scripture-cache integrity
 
@@ -193,10 +215,10 @@ MCP package 2.x and covers every supported upstream API version.
 
 ## Python library interface
 
-`getbible_mcp.create_app(settings=None, api_client=None, *, path="/mcp")` returns a standalone ASGI
-application. `getbible_mcp.create_runtime(..., streamable_http_path="/mcp")` returns the application,
-MCP server, client and settings for consumers needing the individual components. Importing the
-package does not create a default client or server.
+`getbible_mcp.create_app(profile="study")` returns a standalone ASGI application exposing the
+study tools. `getbible_mcp.create_runtime(profile="study")` returns the application, MCP server,
+client and settings together. Both factories use `GETBIBLE_MCP_PROFILE` when the profile is
+omitted and default to `full`. Importing the package does not create a default client or server.
 
 The factory default is `/mcp`; the host can select `/` or another supported exact path. Clients use
 the complete endpoint URL published by that host, without appending an API version or assuming a suffix.
@@ -246,11 +268,11 @@ The suite covers all bundled contracts, request validation and serialization, ve
 responses, HTTP freshness, hash-consistent reads, MCP schema discovery, both transports, static
 documents, CLI behavior and release packaging. Tests use local fixtures and mock HTTP transports.
 
-To test the official service explicitly, run `.venv/bin/python scripts/check_endpoint.py`.
-Add `--upstreams` to perform representative read-only requests across all nine API contracts,
-and `--expect-version 2.1.1` when checking this release after deployment. The probe bounds requests,
-response sizes and timeouts; it never runs automatically in CI. A successful health response alone
-does not establish that API lookups work. See [client testing](docs/CLIENTS.md#verify-a-remote-endpoint).
+Run `.venv/bin/python scripts/check_endpoint.py` to check the official full service. Add
+`--upstreams` for representative reads across the nine contracts. To check a study service,
+specify `--profile study` and its exact `--url`. Use `--expect-version` with the release
+intended for that service. The probe limits requests, response sizes and timeouts and runs
+only on demand. See [client testing](docs/CLIENTS.md#verify-a-remote-endpoint).
 
 ## Repository layout
 

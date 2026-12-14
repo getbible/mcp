@@ -7,6 +7,7 @@ import sys
 import pytest
 from mcp import Client, StdioServerParameters
 from mcp_types.version import LATEST_PROTOCOL_VERSION
+from test_server_http import TOOL_NAMES
 
 
 @pytest.mark.asyncio
@@ -34,21 +35,7 @@ async def test_stdio_subprocess_discovers_latest_protocol_and_all_tools() -> Non
         guide = await session.read_resource("getbible://docs/cache-policy")
         prompts = await session.list_prompts()
 
-    assert {tool.name for tool in tools.tools} == {
-        "call_api_operation",
-        "check_for_updates",
-        "describe_api_operation",
-        "discover_apis",
-        "get_hash",
-        "get_hash_manifest",
-        "get_scripture",
-        "list_books",
-        "list_chapters",
-        "list_translations",
-        "query_verses",
-        "search_verses",
-        "search_dictionary_entries",
-    }
+    assert {tool.name for tool in tools.tools} == TOOL_NAMES
     assert all(tool.annotations and tool.annotations.read_only_hint for tool in tools.tools)
     assert {str(resource.uri) for resource in resources.resources} == {
         "getbible://docs/api",

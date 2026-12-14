@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.2.0
+
+- Add ten read-only tools for dictionary entries, commentary coverage and public Bible topics.
+- Offer a 16-tool study profile over stdio and Streamable HTTP, with strict inputs, filtered
+  translation pages and smaller default search pages. Keep all existing tools in the default
+  23-tool full profile.
+- Preserve source metadata, time limits and original verse identifiers across study results.
+- Add profile-aware endpoint checks, study examples, client guidance and Get Bible plugin 1.2.0
+  with eight directory test cases and a walkthrough checklist.
+
 ## 2.1.1 — 2026-09-14
 
 - Use https://getBible.net as the project website in documentation, package and plugin metadata, and MCP server discovery.

@@ -226,6 +226,26 @@ async def test_new_release_requires_study_tool_and_workflow_resource(
             await checker.Probe().discovery(client, expected)
 
 
+@pytest.mark.parametrize("version", ["2.1.5", "2.2.0", "2.10.0"])
+async def test_full_probe_checks_named_study_tools_against_deployed_release(
+    checker: ModuleType, monkeypatch: pytest.MonkeyPatch, version: str,
+) -> None:
+    from unittest.mock import AsyncMock
+
+    async with http_session(path="/") as (client, _):
+        tools = await client.list_tools()
+        tools.tools = [item for item in tools.tools if item.name not in checker.NAMED_STUDY_TOOLS]
+        assert len(tools.tools) == 13
+        monkeypatch.setattr(client, "list_tools", AsyncMock(return_value=tools))
+        monkeypatch.setattr(type(client), "server_info", property(lambda self: SimpleNamespace(version=version)))
+        probe = checker.Probe()
+        if version == "2.1.5":
+            await probe.discovery(client, None)
+        else:
+            with pytest.raises(checker.ProbeFailure, match="Required GetBible tools are missing"):
+                await probe.discovery(client, None)
+
+
 @pytest.mark.parametrize("service", ["query", "search"])
 @pytest.mark.parametrize("version", ["v2", "v3"])
 def test_native_validation_resolves_real_versioned_response_schemas(
@@ -336,3 +356,93 @@ async def test_upstream_smoke_preserves_versions_and_uses_discovered_study_ident
     operations["getCommentaryChapter"]["chapter"] = 1
     with pytest.raises(checker.ProbeFailure, match="published coordinates"):
         await probe.upstreams(SimpleNamespace(call_tool=AsyncMock(side_effect=call_tool)))
+
+
+@pytest.mark.parametrize("fault", ["executor", "missing", "annotation", "schema", "partial"])
+async def test_study_probe_rejects_incomplete_or_broader_tool_surfaces(
+    checker: ModuleType, monkeypatch: pytest.MonkeyPatch, fault: str,
+) -> None:
+    from unittest.mock import AsyncMock
+
+    async with http_session(profile="study") as (client, _):
+        tools = await client.list_tools()
+        if fault == "executor":
+            tools.tools.append(tools.tools[0].model_copy(update={"name": "call_api_operation"}))
+        elif fault == "missing":
+            tools.tools.pop()
+        elif fault == "annotation":
+            tools.tools[0].annotations.destructive_hint = None
+        elif fault == "schema":
+            tools.tools[0].output_schema = None
+        else:
+            tools.next_cursor = "more"
+        monkeypatch.setattr(client, "list_tools", AsyncMock(return_value=tools))
+        with pytest.raises(checker.ProbeFailure, match=r"inventory|read-only|schema"):
+            await checker.Probe(profile="study").discovery(client, __version__)
+
+
+async def test_study_probe_checks_named_tools_without_generic_dispatch(checker: ModuleType) -> None:
+    import httpx
+
+    groups = {"kjv_43_3": {
+        "book_nr": 43, "chapter": 3, "verses": [{"verse": 16, "text": "Fixture verse"}],
+    }}
+    topic = {"id": "study", "name": "Study", "aliases": [], "color": "#123456", "default": True}
+    chapter = {"book": 43, "chapter": 3}
+    documents: dict[str, Any] = {
+        "dictionaries.json": {
+            "schema": "getbible-dictionaries-catalog-v1", "dictionaries": [{"id": "strongsgreek"}],
+        },
+        "strongsgreek/metadata.json": {
+            "schema": "getbible-dictionary-metadata-v1", "id": "strongsgreek", "strong_prefix": "G",
+        },
+        "strongsgreek/index.json": {
+            "schema": "getbible-dictionary-index-v1", "dictionary": "strongsgreek",
+            "entries": [{"id": "G25", "key": "G25", "search": "g25"}],
+        },
+        "strongsgreek/G25.json": {
+            "schema": "getbible-dictionary-entry-v1", "dictionary": "strongsgreek",
+            "id": "G25", "text": "Fixture entry",
+        },
+        "commentaries.json": {
+            "schema": "getbible-commentaries-catalog-v1", "commentaries": [{"id": "jfb"}],
+        },
+        "jfb/metadata.json": {"schema": "getbible-commentary-metadata-v1", "id": "jfb"},
+        "jfb/books.json": {
+            "schema": "getbible-commentary-books-v1", "commentary": "jfb",
+            "books": [{"book": 43, "chapters": [3]}],
+        },
+        "jfb/43/3.json": {
+            "schema": "getbible-commentary-chapter-v1", "commentary": "jfb", **chapter,
+            "entries": [{**chapter, "verse": 14, "verses": [14, 15, 16], "text": "Fixture comment"}],
+        },
+        "topics.json": {"schema_version": 1, "topics": [{**topic, "verses": 2}]},
+        "topics/study.json": {
+            "schema_version": 1, **topic, "names": {"en": "Study"}, "verses": [[43, 3, 16], [43, 3, 17]],
+        },
+        "verses/43/3.json": {"schema_version": 1, **chapter, "verses": {"16": ["study"]}},
+    }
+    calls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.path)
+        if request.url.path.startswith("/v1/"):
+            return httpx.Response(200, json=documents[request.url.path.removeprefix("/v1/")])
+        data = {
+            "api": {"43": {"name": "John"}},
+            "query": groups,
+            "search": {"matches": [{"verse": 16}], "results": groups},
+        }
+        return httpx.Response(200, json=data[request.url.host.split(".")[0]])
+
+    reports: list[str] = []
+    probe = checker.Probe(profile="study", report=reports.append)
+    async with http_session(handler, profile="study") as (client, _):
+        await probe.discovery(client, __version__)
+        assert not probe.documents and not calls
+        await probe.upstreams(client)
+        assert {"/v1/" + name for name in documents} <= set(calls)
+        assert len(reports) == 6
+        documents["verses/43/3.json"]["verses"]["16"] = ["other"]
+        with pytest.raises(checker.ProbeFailure, match="associations"):
+            await probe.named_study(client)

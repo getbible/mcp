@@ -156,3 +156,48 @@ class UpdateCheckResult(StrictModel):
     unchanged_count: int
     results: list[UpdateItem]
     policy: str
+
+
+class TranslationPage(MappingResult):
+    """Filtered translation catalog preserving source, expiry and original edition records."""
+
+    data: dict[str, dict[str, Any]]
+    total: int
+    count: int
+    offset: int
+    next_offset: int | None
+
+    @classmethod
+    def select(
+        cls, catalog: MappingResult, query: str | None, limit: int, offset: int
+    ) -> TranslationPage:
+        needle = query.strip().casefold() if query is not None else ""
+        if query is not None and not needle:
+            raise ValueError("Enter a translation name, language or code")
+        if not isinstance(catalog.data, dict):
+            raise ValueError("Expected a translation catalog")
+        matches = []
+        for code, item in catalog.data.items():
+            if not isinstance(item, dict):
+                raise ValueError("Invalid translation record")
+            fields = (
+                code,
+                item.get("abbreviation"),
+                item.get("language"),
+                item.get("lang"),
+                item.get("translation"),
+            )
+            if any(isinstance(field, str) and needle in field.casefold() for field in fields):
+                matches.append((code, item))
+        page = dict(matches[offset : offset + limit])
+        following = offset + len(page)
+        return cls(
+            data=page,
+            total=len(matches),
+            count=len(page),
+            offset=offset,
+            next_offset=following if following < len(matches) else None,
+            source=catalog.source,
+            cache=catalog.cache,
+            hash_guidance=catalog.hash_guidance,
+        )

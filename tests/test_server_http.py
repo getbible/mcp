@@ -4,7 +4,7 @@ import json
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from importlib.resources import files
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 import httpx2
@@ -22,7 +22,25 @@ from getbible_mcp.client import GetBibleClient
 from getbible_mcp.config import Settings
 from getbible_mcp.server import create_runtime
 
-TOOL_NAMES = {
+STUDY_TOOL_NAMES = {
+    "get_commentary_books",
+    "get_commentary_metadata",
+    "get_commentary_passage",
+    "get_dictionary_entry",
+    "get_dictionary_metadata",
+    "get_topic",
+    "get_verse_topics",
+    "list_books",
+    "list_chapters",
+    "list_commentaries",
+    "list_dictionaries",
+    "list_topics",
+    "list_translations",
+    "query_verses",
+    "search_dictionary_entries",
+    "search_verses",
+}
+TOOL_NAMES = STUDY_TOOL_NAMES | {
     "call_api_operation",
     "check_for_updates",
     "describe_api_operation",
@@ -30,12 +48,6 @@ TOOL_NAMES = {
     "get_hash",
     "get_hash_manifest",
     "get_scripture",
-    "list_books",
-    "list_chapters",
-    "list_translations",
-    "query_verses",
-    "search_verses",
-    "search_dictionary_entries",
 }
 API_VERSIONS = {
     "api": ("v2", "v3"),
@@ -67,11 +79,14 @@ async def http_session(
     handler: Callable[[httpx.Request], httpx.Response] = reject_network,
     *,
     path: str = "/mcp",
+    profile: Literal["full", "study"] = "full",
 ) -> AsyncIterator[tuple[Client, httpx2.AsyncClient]]:
     settings = Settings()
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as upstream:
         client = GetBibleClient(settings=settings, http_client=upstream)
-        runtime = create_runtime(settings=settings, api_client=client, streamable_http_path=path)
+        runtime = create_runtime(
+            settings=settings, api_client=client, streamable_http_path=path, profile=profile
+        )
         async with runtime.app.router.lifespan_context(runtime.app):
             transport = httpx2.ASGITransport(app=runtime.app)
             async with (
@@ -156,7 +171,10 @@ async def test_streamable_http_exposes_versioned_tools_and_readable_contracts(pa
 
 
 @pytest.mark.asyncio
-async def test_query_preserves_native_v3_content_and_fetches_each_time() -> None:
+@pytest.mark.parametrize("profile", ["full", "study"])
+async def test_query_preserves_native_v3_content_and_fetches_each_time(
+    profile: Literal["full", "study"],
+) -> None:
     calls: list[httpx.Request] = []
     payload = {
         "kjv_43_3": {
@@ -195,7 +213,7 @@ async def test_query_preserves_native_v3_content_and_fetches_each_time() -> None
             headers={"cache-control": "public, max-age=3600", "etag": 'W/"revision"'},
         )
 
-    async with http_session(handler) as (session, _):
+    async with http_session(handler, profile=profile) as (session, _):
         for _ in range(2):
             result = structured_result(
                 await session.call_tool(
@@ -263,7 +281,10 @@ async def test_discovery_describes_complete_search_inputs_without_network() -> N
 
 
 @pytest.mark.asyncio
-async def test_search_serializes_repeated_filters_and_preserves_native_metadata() -> None:
+@pytest.mark.parametrize("profile", ["full", "study"])
+async def test_search_serializes_repeated_filters_and_preserves_native_metadata(
+    profile: Literal["full", "study"],
+) -> None:
     calls: list[httpx.Request] = []
     payload = {
         "query": {
@@ -301,7 +322,7 @@ async def test_search_serializes_repeated_filters_and_preserves_native_metadata(
         assert request.url.params["proximity"] == "3"
         return httpx.Response(200, json=payload, headers={"cache-control": "no-store"})
 
-    async with http_session(handler) as (session, _):
+    async with http_session(handler, profile=profile) as (session, _):
         result = structured_result(
             await session.call_tool(
                 "search_verses",

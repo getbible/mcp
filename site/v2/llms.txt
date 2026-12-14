@@ -6,8 +6,9 @@ MCP usage documentation: https://getBible.net/mcp
 Official public Streamable HTTP endpoint: https://mcp.getbible.net/
 Use that root URL exactly; do not append /mcp or an API version. API versions are tool arguments.
 Other GetBible MCP hosts use their own complete endpoint URLs.
-Local transport: getbible-mcp --transport stdio. Both transports have the same tools, resources and
-prompts. Python MCP SDK 2.3.0 implements protocol 2026-07-28.
+Local transport: getbible-mcp --transport stdio. Add --profile study for the dedicated study tools.
+Each profile offers the same capabilities over stdio and Streamable HTTP. Python MCP SDK 2.3.0
+implements protocol 2026-07-28.
 
 Public access is free; no account or token is required by default. Anonymous MCP requests use the
 same rate limits as public search. Honor HTTP 429 and Retry-After; use backoff when retrying.
@@ -15,27 +16,42 @@ Contact GetBible administrators for an optional token for MCP or any API endpoin
 issued token securely as Authorization: Bearer in the client; never put it in a URL or tool arguments.
 See usage-policy.md for the limits and access details.
 
-## Start here
+## Study tools in both profiles
 
-- discover_apis: service/version catalog and authoritative OpenAPI URLs.
-- describe_api_operation: list operations or inspect one operation's exact inputs/outputs/errors.
-- call_api_operation: execute a described read-only operation, including search POST.
-- resources/read getbible://docs/api: full integration guide.
-- resources/read getbible://openapi/{service}/{version}: complete packaged OpenAPI contract.
-- design_getbible_integration: integration planning prompt.
+Check tools/list for the actual deployment. A package update can precede the hosted rollout.
+The host selects study or full (default) at startup. Use only tools the connection advertises.
 
-Services: api (v2/v3), query (v2/v3), search (v2/v3), dictionaries (v1), commentaries (v1),
-bookmarks (v1). Operation IDs and argument names are scoped to the selected service/version.
-Use parameters keyed by input_name; query.<name> disambiguates a name also used in the path.
+- Discover editions and coordinates with list_translations, list_books and list_chapters.
+- Select query_verses for explicit references and search_verses for full-text searches.
+- Scripture tools default to v3 and accept v2. Study list_translations offers query, limit
+  and offset. Study search_verses defaults to five results. Check pagination before claiming
+  a search is complete.
+- Use list_dictionaries and get_dictionary_metadata to choose a lexicon. Search headwords
+  and aliases with search_dictionary_entries. Read get_dictionary_entry with the exact ID.
+- Check list_commentaries, get_commentary_metadata and get_commentary_books before reading
+  get_commentary_passage. An entry can cover a verse even if its anchor is earlier.
+- Browse list_topics with optional query and locale. Use get_verse_topics for a verse's
+  associated IDs. Fetch get_topic by topic_id and resolve coordinates through query_verses.
+- Read getbible://docs/study-workflows, getbible://docs/cache-policy and getbible://docs/usage-policy.
 
-## Convenience tools
+Quote only retrieved verse text. State the edition, reference and exact verse numbers. Link
+to https://app.getbible.life/?translation=kjv&book=43&chapter=3 using the actual edition,
+book and chapter. Separate quotations, attributed commentary and interpretation. Send only
+public lookup terms and identifiers. Keep personal information out of requests.
 
-- list_translations, list_books, list_chapters: discover metadata and valid coordinates.
-- get_scripture: whole translation/book/chapter with before/after scope SHA-1 checks.
-- query_verses: selected or grouped references; no fallback passage for invalid/missing references.
-- search_verses: full-text search and upstream filters/pagination.
-- get_hash, get_hash_manifest, check_for_updates: static scripture synchronization.
-Scripture tools default api_version to v3. Choose v2 explicitly for upstream v2 data.
+## Additional capabilities of the full profile
+
+- get_scripture retrieves a complete translation, book or chapter with before/after SHA-1 checks.
+- get_hash, get_hash_manifest and check_for_updates support static Scripture synchronization.
+- discover_apis lists services, versions and authoritative OpenAPI URLs.
+- describe_api_operation lists operations or inspects exact inputs, outputs and errors.
+- call_api_operation executes a described read-only operation, including search POST.
+- Read getbible://docs/api and getbible://openapi/{service}/{version} for complete contracts.
+- design_getbible_integration is the integration planning prompt.
+
+Service/version pairs cover api, query and search v2/v3 plus dictionaries, commentaries and
+bookmarks v1. Operation IDs and argument names are scoped to the service/version.
+Use parameters keyed by input_name. query.<name> disambiguates a name also used in the path.
 
 ## Data and cache rules
 

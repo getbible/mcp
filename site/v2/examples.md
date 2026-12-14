@@ -4,7 +4,19 @@ These JSON objects show tool names and their arguments, not raw JSON-RPC envelop
 initializes the session and calls the tools using the schemas from `tools/list`. Both transports
 use the same calls. Examples name versions explicitly so results cannot silently mix v2 and v3.
 
-## Discover services and an exact operation
+These examples target the current checkout. See the [tool catalog](tool-catalog.json) for
+profile availability. Check the live schema before using a tool on an earlier deployment.
+
+## Filter editions in the study profile
+
+```json
+{"tool":"list_translations","arguments":{"api_version":"v3","query":"Afrikaans","limit":5,"offset":0}}
+```
+
+Pass the returned `next_offset` to `offset` to continue. The full profile takes only
+`api_version` and returns the complete mapping.
+
+## Discover services and an exact operation (full only)
 
 ```json
 {"tool": "discover_apis", "arguments": {}}
@@ -41,6 +53,12 @@ Preserve JSON types; repeated URL parameters are supplied as arrays. Pass a POST
 ```json
 {"tool": "list_books", "arguments": {"translation": "kjv", "api_version": "v3"}}
 ```
+
+```json
+{"tool":"list_chapters","arguments":{"translation":"kjv","book":43,"api_version":"v3"}}
+```
+
+For a full-profile chapter with consistency checks use the following call.
 
 ```json
 {
@@ -88,7 +106,7 @@ The convenience tool provides typed arguments for the same full-text search:
 }
 ```
 
-The generic tool exposes every operation in the contract, including its URL-parameter form:
+Only the full profile also supports the generic URL-parameter form.
 
 ```json
 {
@@ -114,7 +132,7 @@ The generic tool exposes every operation in the contract, including its URL-para
 Preserve `query`, `results` and `matches`. Read `query.has_more` before requesting the next page;
 keep the same filters and increment the offset by the chosen page size.
 
-## Read-only POST search
+## Read-only POST search (full only)
 
 ```json
 {
@@ -134,161 +152,102 @@ a path value overrides both.
 
 ## Discover and read dictionary entries
 
-Start with the catalog. Choose the requested source and language from its `dictionaries` array;
-use the returned `id`, not its display name. These calls demonstrate a Strong's Greek module only
-after its catalog record has been discovered. For a complete word-study procedure, including
-ambiguous headwords and relationship traversal, read the MCP resource
-`getbible://docs/study-workflows` or the [study workflow guide](https://github.com/getbible/mcp/blob/main/docs/STUDY_WORKFLOWS.md).
+Choose an ID from `data.dictionaries` for the requested language and source. Check the module’s
+rights and Strong's prefix before linking an annotated verse to a definition.
 
 ```json
-{
-  "tool": "call_api_operation",
-  "arguments": {"service": "dictionaries", "api_version": "v1", "operation_id": "listDictionaries"}
-}
-```
-
-Read the selected module's provenance and content licence:
-
-```json
-{
-  "tool": "call_api_operation",
-  "arguments": {
-    "service": "dictionaries",
-    "api_version": "v1",
-    "operation_id": "getDictionaryMetadata",
-    "parameters": {"dictionary": "strongsgreek"}
-  }
-}
+{"tool":"list_dictionaries","arguments":{}}
 ```
 
 ```json
-{
-  "tool": "search_dictionary_entries",
-  "arguments": {
-    "dictionary": "strongsgreek",
-    "query": "G3056",
-    "match": "exact",
-    "limit": 20,
-    "offset": 0
-  }
-}
-```
-
-The helper fetches the index fresh and returns a bounded page of unchanged matching index records.
-It searches headwords, IDs and aliases, not definition text. Choose `prefix` or `contains` for a
-broader candidate list and follow returned pagination. Pass the matching record's **exact `id`** as `entry`;
-`G3056` below is appropriate only if it is the discovered record or an actual source Strong's token.
-The same key can have several definitions with distinct `id` and `occurrence` values.
-
-```json
-{
-  "tool": "call_api_operation",
-  "arguments": {
-    "service": "dictionaries",
-    "api_version": "v1",
-    "operation_id": "getDictionaryEntry",
-    "parameters": {"dictionary": "strongsgreek", "entry": "G3056"}
-  }
-}
-```
-
-Read the definition in `data.text`. Its optional `see_also` and `backlinks` arrays contain outgoing
-and incoming links within the same dictionary. Retrieve a linked word using its supplied `id` and
-the same `dictionary`, preserving the direction of the relationship. These links do not themselves
-assert synonymy or etymology. Use the source texts to explain the relationship, with attribution.
-Stop cycles by remembering visited dictionary/id pairs and follow only links relevant to the question.
-
-Pass a scripture citation's `references[].ref` to `query_verses` with the user's translation and
-explicit Bible API version. A reference with no `verse` covers a whole chapter; a `verses` array
-preserves all cited verses. Do not turn an English word into an assumed Greek/Hebrew lemma.
-
-Integrations needing a full index can call `getDictionaryIndex` through `call_api_operation` with
-`service="dictionaries"`, `api_version="v1"` and `parameters={"dictionary":"strongsgreek"}`.
-That generic operation returns the entire unpaginated index; never claim a search was exhaustive
-after reading a truncated response. Prefer `search_dictionary_entries` for ordinary word lookups.
-`search_verses` searches scripture text, and the static dictionary API has no `?q=` search route.
-
-## Commentary coverage and chapter content
-
-Discover the module before selecting its coverage:
-
-```json
-{
-  "tool": "call_api_operation",
-  "arguments": {
-    "service": "commentaries",
-    "api_version": "v1",
-    "operation_id": "listCommentaries"
-  }
-}
-```
-
-The following example uses `mhc` after selecting that returned module. Read
-`getCommentaryMetadata` with `{"commentary":"mhc"}` for its author/source, language, licence and
-versification, then fetch coverage:
-
-```json
-{
-  "tool": "call_api_operation",
-  "arguments": {
-    "service": "commentaries",
-    "api_version": "v1",
-    "operation_id": "getCommentaryBooks",
-    "parameters": {"commentary": "mhc"}
-  }
-}
-```
-
-Select a `book` and `chapter` actually present in `data.books`. The John 3 example is valid only
-when the selected module lists book `43` and chapter `3`.
-
-```json
-{
-  "tool": "call_api_operation",
-  "arguments": {
-    "service": "commentaries",
-    "api_version": "v1",
-    "operation_id": "getCommentaryChapter",
-    "parameters": {"commentary": "mhc", "book": 43, "chapter": 3}
-  }
-}
-```
-
-For commentary on verse 16, include every entry where `(entry.verses ?? [entry.verse]).includes(16)`.
-A range anchored at verse 14 can include verse 16. Preserve multiple matching entries. A discovered
-chapter 0 is the book introduction; retain verse 0 chapter introductions as introductory context.
-Cross-chapter comments can appear in both chapter documents: preserve coverage and avoid repeating
-the same quotation. Missing coverage should be reported, not replaced with a different passage.
-
-Retrieve the Bible passage separately through `query_verses`; label the commentary as its author's
-interpretation and cite the module and returned `source.url`. Its scripture `references` can also
-be followed through the query API. The chapter's original fields, ranges and references stay intact.
-
-## Public topic bookmarks
-
-```json
-{
-  "tool": "call_api_operation",
-  "arguments": {"service": "bookmarks", "api_version": "v1", "operation_id": "getTopics"}
-}
+{"tool":"get_dictionary_metadata","arguments":{"dictionary":"strongsgreek"}}
 ```
 
 ```json
-{
-  "tool": "call_api_operation",
-  "arguments": {
-    "service": "bookmarks",
-    "api_version": "v1",
-    "operation_id": "getChapter",
-    "parameters": {"book": 43, "chapter": 3}
-  }
-}
+{"tool":"query_verses","arguments":{"translation":"kjv","references":"John 3:16","api_version":"v3"}}
 ```
 
-Topic data contains coordinates, not scripture text. Read the corresponding chapter or query the
-selected verses in the desired translation. These tools do not create or edit personal bookmarks.
+Inspect the returned tokens. Continue with `G25` only if supplied for the selected word.
+Use the index to verify the exact entry ID.
 
-## Version-specific checksums and text indexes
+```json
+{"tool":"search_dictionary_entries","arguments":{"dictionary":"strongsgreek","query":"G25","match":"exact","limit":3}}
+```
+
+```json
+{"tool":"get_dictionary_entry","arguments":{"dictionary":"strongsgreek","entry":"G25"}}
+```
+
+The index search covers IDs, headwords and aliases. It fetches the index fresh and returns
+a page of unchanged records. Follow `next_offset` for additional candidates. Retain distinct
+occurrences, including suffixes such as `--2`. Read the definition in `data.text`. Follow
+outgoing `see_also` and incoming `backlinks` within the same dictionary, preserving direction.
+Use a visited set to avoid cycles. Resolve relevant Scripture citations through `query_verses`
+using their returned `ref`. The [study guide](https://github.com/getbible/mcp/blob/main/docs/STUDY_WORKFLOWS.md)
+covers ambiguous lemmas, rights and attribution.
+
+## Commentary covering a verse
+
+```json
+{"tool":"list_commentaries","arguments":{}}
+```
+
+After selecting `jfb` from the returned catalog, check its source and coverage.
+
+```json
+{"tool":"get_commentary_metadata","arguments":{"commentary":"jfb"}}
+```
+
+```json
+{"tool":"get_commentary_books","arguments":{"commentary":"jfb"}}
+```
+
+If the module covers John 3, request the comments intersecting John 3:16–17.
+
+```json
+{"tool":"get_commentary_passage","arguments":{"commentary":"jfb","book":43,"chapter":3,"verse":16,"end_verse":17}}
+```
+
+Omit `end_verse` for verse 16 alone. An entry covering 14–16 qualifies because its explicit
+`verses` includes 16. The tool uses a single `verse` only when the array is absent. Check
+`data.entries` for all matches. Request verse 0 separately for an introduction. The
+`source.url` identifies the chapter document. Credit the module and retrieve Scripture
+separately from its interpretation.
+
+## Public topics and a study outline
+
+Look up a topic by an Afrikaans name or start from a verse.
+
+```json
+{"tool":"list_topics","arguments":{"query":"wedergeboorte","locale":"af","limit":5}}
+```
+
+```json
+{"tool":"get_verse_topics","arguments":{"book":43,"chapter":3,"verse":16}}
+```
+
+Use an exact ID from `data.topics` or `data.topic_ids`. For example, when the catalog
+associates `spiritual-rebirth` with John 3:16, read its first five references.
+
+```json
+{"tool":"get_topic","arguments":{"topic_id":"spiritual-rebirth","limit":5,"offset":0}}
+```
+
+Read each selected `[book, chapter, verse]` triple in the chosen edition. If the topic
+includes `[24,31,33]`, compare Jeremiah 31:33 with John 3:16.
+
+```json
+{"tool":"query_verses","arguments":{"translation":"kjv","references":"24 31:33; 43 3:16","api_version":"v3"}}
+```
+
+Read the context of each passage before proposing applications. Quote `verses[].text`
+exactly and credit the translation. Link the corresponding reader chapters
+[Jeremiah 31](https://app.getbible.life/?translation=kjv&book=24&chapter=31) and
+[John 3](https://app.getbible.life/?translation=kjv&book=43&chapter=3). Keep verse
+numbers visible in the answer. The topic is an editorial collection. The outline is the
+writer’s interpretation. Personal bookmarks remain outside this service.
+
+## Version-specific checksums and text indexes (full only)
 
 ```json
 {

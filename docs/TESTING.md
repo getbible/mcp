@@ -56,7 +56,9 @@ Before publishing a package release:
 5. Use protocol tests or MCP Inspector to check discovery, tools, resources and prompts.
 6. Confirm scripture consistency checks, native query/search data and source freshness in both API
    versions, including non-cacheable runtime results.
-7. Confirm dictionary, commentary and bookmark coverage through the generic operation tools.
+7. Test dictionary, commentary and topic reads through the named tools on each profile.
+   Verify that the full profile retains generic operations and the study profile excludes
+   them from discovery and execution. See the [optional endpoint checks](CLIENTS.md#verify-a-remote-endpoint).
 
 Every successful test run stores downloadable distributions for 30 days. Manual TestPyPI and
 merge-to-main production publishing both perform the complete validation again; see

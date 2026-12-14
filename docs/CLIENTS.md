@@ -45,15 +45,31 @@ your MCP client's secure HTTP authentication settings to send `Authorization: Be
 Tokens are issued for individual endpoints; use them only with the endpoint approved by the
 administrators. The [usage policy](../site/v2/usage-policy.md) lists the default limits.
 
-For the public ChatGPT plugin, choose **no authentication**. The generic bearer-header option above
+For a ChatGPT connection to the official endpoint, choose **no authentication**. The generic bearer-header option above
 applies to clients that support custom credentials; it is not an OAuth connection or a ChatGPT
 API-key sign-in flow. See the [plugin connection and publishing steps](PLUGIN_PUBLISHING.md).
+
+## Choose the server profile
+
+Check the server's `tools/list` before sending a request. A published package can be newer
+than the remote service. The host selects one profile at startup for each runtime.
+
+- **Study** provides 16 named tools for reading, search, word study, commentary and public
+  topics. It exposes study, usage and cache guides. A client cannot select arbitrary upstream
+  operations or retrieve full translations with a bulk download tool.
+- **Full** is the default. It includes the study tools, bulk Scripture and hash tools, all
+  nine OpenAPI resources, generic operation discovery and execution, and the planning prompt.
+
+For a local study installation use `["--transport", "stdio", "--profile", "study"]` as the
+executable arguments. Alternatively set `GETBIBLE_MCP_PROFILE=study` before launching the
+server. A remote client needs the exact endpoint supplied by the operator. A client setting
+alone cannot change a running server's profile.
 
 ## Choose a transport
 
 Use Streamable HTTP when an application provides a remote MCP service and your client supports
 outbound HTTPS. Use stdio when the client launches a local server process. Both expose the same
-GetBible tools, resources and prompts across all nine upstream API contracts.
+tools, resources and prompts for the selected profile.
 
 The official endpoint is `https://mcp.getbible.net/`. For another instance, use the complete URL
 supplied by its operator. Its path may be `/`, `/mcp`, or another supported exact path; the library
@@ -82,9 +98,9 @@ an API version, or a trailing slash. The library factory defaults to `/mcp`, whi
 `/` or another supported path. Client libraries handle discovery, protocol headers, request metadata and
 `tools/list`; a normal web-browser GET is not a sufficient protocol test.
 
-Read the advertised tool schemas after discovery. Start with `discover_apis`, inspect a chosen
-service/version through `describe_api_operation`, and execute its operation with
-`call_api_operation`. Use the convenience scripture/search tools for common tasks.
+Read the advertised tool schemas after discovery. Prefer the named tools in the
+[study guide](STUDY_WORKFLOWS.md). For full-profile development, use `discover_apis`,
+`describe_api_operation` and `call_api_operation` to inspect and run a specific operation.
 
 ## stdio from a repository clone
 
@@ -125,25 +141,38 @@ npx @modelcontextprotocol/inspector \
   .venv/bin/getbible-mcp --transport stdio
 ```
 
-For a remote application, select Streamable HTTP and enter its published MCP endpoint URL. Connect,
-list tools, inspect schemas, read documentation and OpenAPI resources, retrieve the prompt and make
-representative calls. The [examples](../site/v2/examples.md) cover v3 scripture, grouped references,
-search GET/POST, dictionaries, commentaries and bookmarks.
+For a remote application, select Streamable HTTP and enter its published MCP endpoint URL.
+List tools, inspect schemas and try the [examples](../site/v2/examples.md) for that profile.
+For a full server, also inspect its OpenAPI resources and integration prompt.
 
 ## Verify a remote endpoint
 
-From a clone with this project's development dependencies installed:
+From a clone with the development dependencies installed, check the official full server.
 
 ```bash
 .venv/bin/python scripts/check_endpoint.py
-.venv/bin/python scripts/check_endpoint.py --expect-version 2.1.1 --upstreams
+.venv/bin/python scripts/check_endpoint.py --upstreams
 ```
 
-The first check connects with the official MCP SDK, validates discovery and tool schemas, reads
-the guides and nine bundled contracts, and retrieves the integration prompt. The second also
-requires the requested runtime version and calls each service/version with representative data.
-It checks native response schemas, returned scripture, provenance, cache limits and tool errors.
-It does not exercise every upstream route or prove a directory submission will be accepted.
+The first command checks discovery, tool schemas, the guides, nine bundled contracts and the
+integration prompt. The second adds representative upstream requests. To require an exact
+deployed release, pass the intended version to `--expect-version`.
+
+To test this checkout’s study profile, launch a local server in one terminal.
+
+```bash
+.venv/bin/getbible-mcp --transport streamable-http --profile study
+```
+
+In another terminal, check its tool inventory and perform representative reads.
+
+```bash
+.venv/bin/python scripts/check_endpoint.py --profile study --url http://127.0.0.1:3100/mcp --upstreams
+```
+
+Omit `--upstreams` to check discovery alone. The study probe expects only the study tools.
+With upstream checks enabled, verify the dictionary entry, commentary range and topic
+associations along with Scripture lookup and search.
 
 Pass `--url` with another operator's complete endpoint URL to test that instance. HTTPS is required
 except for explicit loopback HTTP testing. An administrator-issued token, when needed, is read
@@ -156,5 +185,5 @@ retrying a failed remote run. Use `--help` for timeout options.
 
 A browser GET to the protocol endpoint can wait on an event stream. `/healthz` describes the
 runtime; the hosting application's `/readyz`, where supplied, checks startup. Use actual MCP
-calls to test functionality. Finally, run the [plugin test cases](../plugin/getbible/test-cases.json)
-inside the intended AI client to verify that the model chooses and combines the tools correctly.
+calls to test functionality. Finally, run the cases from the [plugin manifest](../plugin/getbible/plugin.json)
+in the intended client. Check the tools chosen, source text, citations and reader links.

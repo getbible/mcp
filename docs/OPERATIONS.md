@@ -26,11 +26,16 @@ implement the selected contract and include the version suffix in its base URL.
 
 | Environment variable | Meaning | Default |
 |---|---|---|
+| `GETBIBLE_MCP_PROFILE` | Runtime profile for the CLI and library factories, either `full` or `study` | `full` |
 | `GETBIBLE_MCP_REQUEST_TIMEOUT` | Upstream request timeout in seconds | 20 |
 | `GETBIBLE_MCP_MAX_RESPONSE_BYTES` | Hard upstream response-size limit | 33,554,432 bytes |
 | `GETBIBLE_MCP_MAX_PARALLEL_HASH_CHECKS` | Concurrency for scope update checks | 10 |
 | `GETBIBLE_MCP_ALLOWED_HOSTS` | DNS-rebinding Host allowlist | Public GetBible MCP and local test hosts |
 | `GETBIBLE_MCP_ALLOWED_ORIGINS` | Allowed Origin values when present | Public GetBible MCP and local test origins |
+
+An explicit CLI `--profile` or factory `profile` overrides the environment. Use `study` for a
+fixed set of named Scripture and study operations. Keep `full` for consumers that need the
+complete contracts, generic execution, bulk reads or hash tools. See [profile selection](CLIENTS.md#choose-the-server-profile).
 
 Choose response limits that fit the consumer's memory and workload. Whole translations and study
 modules can be large; chapter and entry operations avoid unnecessary bulk reads. These resource

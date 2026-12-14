@@ -2,9 +2,13 @@
 
 ## One library, two transports
 
-The Python package defines MCP tools, documentation resources, complete OpenAPI resources and the
-integration-design prompt once. Local stdio and Streamable HTTP use the same server object. The
-package is distributed through PyPI; consuming applications own their infrastructure and lifecycle.
+Local stdio and Streamable HTTP use the same server object for a selected profile. The package
+is distributed through PyPI. Consuming applications own their infrastructure and lifecycle.
+
+The **study** profile registers a fixed set of named, read-only tools and three documentation
+resources. The default **full** profile also provides bulk Scripture and hash tools, generic
+operation selection, full OpenAPI resources and the integration-design prompt. Profiles are
+selected at runtime creation. A caller cannot enable omitted tools by naming them directly.
 
 Python, JavaScript and PHP clients can connect to an existing remote MCP service without running
 language-specific copies of the server. MCP is a JSON-RPC protocol, not a replacement REST API.
@@ -16,9 +20,11 @@ scripture/query/search v2 or v3, or study/bookmark v1. Scripture conveniences de
 
 ## Public library interface
 
-- `getbible_mcp.create_app(settings=None, api_client=None, *, path="/mcp")` returns an ASGI application.
-- `getbible_mcp.create_runtime(..., streamable_http_path="/mcp")` returns the application, MCP server,
+- `getbible_mcp.create_app(profile="study", path="/mcp")` returns a study ASGI application.
+- `getbible_mcp.create_runtime(profile="study", streamable_http_path="/mcp")` returns the application, MCP server,
   HTTP client and resolved settings together.
+- Omit `profile` to use `GETBIBLE_MCP_PROFILE` or its default, `full`. Hosts serving both
+  profiles should create an independent runtime for each and publish distinct endpoints.
 - `Settings` configures trusted upstreams and request limits; an injected `GetBibleClient` supports
   controlled test transports and application composition.
 
@@ -36,9 +42,11 @@ The package includes the complete nine upstream OpenAPI documents under `src/get
 The contract layer merges path-item and operation parameters, retains original parameter locations,
 and validates arguments with their advertised JSON Schemas before constructing a request.
 
-`discover_apis` identifies services, versions and source URLs. `describe_api_operation` exposes exact
+In the full profile, `discover_apis` identifies services, versions and source URLs.
+`describe_api_operation` exposes exact
 operation schemas and response contracts. `call_api_operation` executes the declared operation.
-Convenience tools cover common scripture, reference and search tasks through the same client.
+The named Scripture, dictionary, commentary and topic tools use the same client. Their
+operation IDs and destinations are fixed by server code.
 Search POST is a read-only query operation; the server has no upstream write capability.
 
 Callers choose a known service, version and operation, never an arbitrary URL. Path values are encoded
@@ -53,8 +61,9 @@ without following the redirect.
 
 ## Payload and error behavior
 
-Native JSON remains intact inside the MCP result, preserving v3 verse tokens, spans, paragraphs,
-source metadata and future additional fields. Text indexes and checksums retain text form. Source
+The tools preserve returned records, including v3 verse text, tokens, spans, paragraphs and
+source fields. Named study tools can narrow a result to a page, verse associations or matching
+commentary entries. Text indexes and checksums retain text form. Source
 metadata records the upstream location, HTTP status and freshness information. Upstream problem
 responses remain errors instead of being replaced with fallback scripture.
 
@@ -82,6 +91,6 @@ See [cache policy](../site/v2/cache-policy.md) for downstream synchronization.
 OpenAPI snapshots are reviewed package-release inputs. Refresh the packaged and static copies
 together using `scripts/refresh_contracts.py --write`, or check upstream drift with `--check`.
 Preserve exact source documents and test validation, serialization, transport parity and packaging
-before release. Generic tools expose the declared operations without maintaining a separate
-hand-written wrapper for every endpoint. All static snapshots are under `site/contracts/`;
-`site/v2/` contains MCP package 2.0 documentation for all supported upstream versions.
+before release. Generic tools in the full profile reflect the declared operations. New study
+tools require explicit registration, documentation and tests. The static snapshots are under
+`site/contracts/` and `site/v2/` contains MCP package 2.x documentation.

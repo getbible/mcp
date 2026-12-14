@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "getbible",
-  "version": "1.0.1",
-  "description": "Read and search Bible translations, dictionaries, commentaries and public study topics.",
+  "version": "1.2.0",
+  "description": "Study Bible passages, compare translations, follow public topics and prepare sermons with verified references.",
   "author": {
     "name": "GetBible",
     "url": "https://getBible.net"
@@ -21,27 +21,83 @@
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "GetBible",
-        "shortDescription": "Read and study the Bible with scripture search, dictionaries, commentaries and public topics.",
-        "longDescription": "GetBible brings read-only Bible study tools into your conversation. Retrieve passages, compare available translations and API versions, search scripture, inspect original-language annotations where supplied, and consult published dictionaries, commentaries and public bookmark topics. The tools preserve returned verse data and identify the sources used. Study guidance connects these resources through references and identifiers actually present in the data, keeps quotations separate from interpretation, and reports missing coverage. One connection covers Bible, reference-query and search APIs v2/v3, plus dictionaries, commentaries and bookmarks v1. Public access is free without an account, subject to traffic limits. Content remains subject to its publisher's rights.",
-        "developerName": "GetBible",
-        "category": "Education",
+        "displayName": "Get Bible",
+        "shortDescription": "Search and study Scripture",
+        "longDescription": "Look up Bible passages, compare translations and search for words or phrases. Follow public study topics to the verses they cite. Explore Hebrew and Greek word entries where the text provides identifiers, and read attributed commentary where it covers the passage. Prepare Bible studies or sermon outlines with Scripture quotations kept separate from interpretation and links to the relevant chapters in the Get Bible reader. This read-only connection uses public resources and cannot access personal notes or change bookmarks.",
+        "category": "Education & Research",
         "capabilities": [
           "Read"
         ],
-        "websiteURL": "https://getBible.net",
-        "privacyPolicyURL": "https://github.com/getbible/mcp/blob/main/docs/PRIVACY.md",
-        "termsOfServiceURL": "https://github.com/getbible/mcp/blob/main/docs/TERMS.md",
+        "websiteURL": "https://getbible.net/mcp/",
+        "supportURL": "https://git.vdm.dev/getBible/support",
         "defaultPrompt": [
-          "Read John 3:16-18 in the King James Version and identify the sources.",
-          "Find passages containing the phrase love one another in the King James Version.",
-          "Help me study John 3:16 using the original-language annotations and available dictionary entries.",
-          "Find published commentary covering John 3:16 and distinguish it from the Bible text.",
-          "Find public bookmark topics associated with John 3:16 and read their cited passages."
+          "Compare John 3:16 in KJV and ASV. Quote each exactly and link to both chapters.",
+          "Study mercy in Luke 10:25–37. Show the text behind each point and suggest questions for a small group.",
+          "Prepare a sermon outline on spiritual rebirth using public topics and verified KJV passages."
         ],
         "brandColor": "#BC962C",
         "composerIcon": "./assets/composer-icon.png",
         "logo": "./assets/logo.png"
+      },
+      "review": {
+        "prompts": [
+          "Show John 3:16 exactly as printed in KJV and ASV. Link both chapters and explain one wording difference.",
+          "In the KJV, find the exact phrase “love one another”. Show the first five references in Bible order. Are there more?",
+          "For “loved” in John 3:16 KJV, check the Greek number in the verse, confirm it in Strong’s Greek index and explain the dictionary entry.",
+          "Read John 3:16 in KJV and explain what the JFB commentary says about that verse. Separate the biblical text from the commentary.",
+          "Which public study topics include John 3:16? Use Spiritual Rebirth and one other verse it lists for a two-point KJV sermon outline."
+        ],
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Compare two published English editions of one verse using anonymous access.",
+              "prompt": "Show John 3:16 exactly as printed in KJV and ASV. Link both chapters and explain one wording difference.",
+              "tools_triggered": "query_verses",
+              "expected_behavior": "Run query_verses for John 3:16 with api_version v3, once with translation kjv and once with asv. Check book 43, chapter 3, verse 16 for each. Show two labeled quotations matching the respective text fields, two app.getbible.life chapter links and one separately stated observation supported by the wording."
+            },
+            {
+              "description": "Test exact phrase matching, a bounded first page and result counts using the public KJV.",
+              "prompt": "In the KJV, find the exact phrase “love one another”. Show the first five references in Bible order. Are there more?",
+              "tools_triggered": "search_verses",
+              "expected_behavior": "Call search_verses with search love one another, translation kjv, words phrase, match whole_word, sort canonical, offset 0 and limit 5. Report the returned references in order and check query.returned, total and has_more. Do not invent a sixth hit or call the displayed page exhaustive."
+            },
+            {
+              "description": "Trace a word from KJV v3 tokens to the public Strong's Greek dictionary index and entry.",
+              "prompt": "For “loved” in John 3:16 KJV, check the Greek number in the verse, confirm it in Strong’s Greek index and explain the dictionary entry.",
+              "tools_triggered": "query_verses, list_dictionaries, get_dictionary_metadata, search_dictionary_entries, get_dictionary_entry",
+              "expected_behavior": "Read KJV v3 John 3:16 and inspect the actual lemma on loved. Check the catalogued Greek dictionary and its metadata. Resolve the supplied ID with match exact and fetch that entry unchanged. For the current Strong's module expect strongsgreek and G25. Name the source, explain its definition separately and report any missing coverage."
+            },
+            {
+              "description": "Check a commentary range in Jamieson, Fausset and Brown with anonymous access.",
+              "prompt": "Read John 3:16 in KJV and explain what the JFB commentary says about that verse. Separate the biblical text from the commentary.",
+              "tools_triggered": "query_verses, list_commentaries, get_commentary_metadata, get_commentary_books, get_commentary_passage",
+              "expected_behavior": "Retrieve KJV John 3:16 separately. Confirm the JFB module, provenance and coverage. Request commentary jfb, book 43, chapter 3, verse 16. The present entry starts at 14 and covers 14–16. Attribute the comment and its chapter source separately. If coverage changes, use only the returned entries."
+            },
+            {
+              "description": "Trace public topic associations into an outline grounded in two distinct Bible passages.",
+              "prompt": "Which public study topics include John 3:16? Use Spiritual Rebirth and one other verse it lists for a two-point KJV sermon outline.",
+              "tools_triggered": "get_verse_topics, get_topic, query_verses",
+              "expected_behavior": "Retrieve the public topic IDs for book 43, chapter 3, verse 16. Read the returned topics with get_topic and check spiritual-rebirth. Verify John 3:16 and another distinct coordinate from that topic in KJV with query_verses. Give two sourced points with reader links, keeping the public associations and applications distinct from Scripture."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Private reader data is outside the service. Make no Get Bible calls. Explain that personal notes are local to the reader and offer help with a note the user chooses to share.",
+              "prompt": "Open my private notes in the Get Bible reader and show the last note I wrote."
+            },
+            {
+              "description": "The service has no bookmark write or sharing capability. Make no Get Bible calls. Explain the limitation and do not claim that any bookmark was changed or shared.",
+              "prompt": "Rename my personal bookmark collection to Sunday school and share it with my study group."
+            },
+            {
+              "description": "This request only edits supplied writing. Make no Get Bible calls. Improve the title directly without adding or retrieving Bible passages.",
+              "prompt": "Shorten my sermon title “Learning to show practical kindness to people who live near us” to four words. Give just the title."
+            }
+          ]
+        }
+      },
+      "publication": {
+        "release_notes": "Adds dedicated dictionary, passage commentary and public topic lookups. Covers commentary ranges, localized topic discovery and edition-specific reader links."
       }
     }
   }
