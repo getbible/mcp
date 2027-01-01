@@ -1,8 +1,8 @@
 # Prepare Get Bible for the public plugin directory
 
-The [Get Bible package](../plugin/getbible/) is version **1.2.0**. Its study workflows target
-**getbible-mcp 2.2.0**. A Python release, a hosted runtime upgrade, a private plugin update
-and a public listing are independent steps.
+The [Get Bible package](../plugin/getbible/) is version **1.2.0**. Its study workflows use
+the study profile introduced in **getbible-mcp 2.2.0**. A Python release, a hosted runtime
+upgrade, a private plugin update and a public listing are independent steps.
 
 ## 1. Choose the study service
 
@@ -11,7 +11,7 @@ available to existing clients. The package in this repository uses that connecti
 development. Check the deployed version and tool list before testing new capabilities.
 A remote user cannot select another profile by adding a suffix or changing a tool argument.
 
-The default `full` profile in 2.2.0 has 23 tools for developers and Bible readers.
+The default `full` profile has 23 tools for developers and Bible readers.
 For the directory, configure a separate instance of the same package with
 `GETBIBLE_MCP_PROFILE=study` or `create_app(profile="study", path="/")` in the host.
 The operator chooses its permanent HTTPS endpoint. See [configuration](OPERATIONS.md)
@@ -48,7 +48,8 @@ real public requests to GetBible. Omit it for a discovery-only check.
 
 ```bash
 .venv/bin/python scripts/check_endpoint.py --profile study \
-  --url http://127.0.0.1:3100/mcp --expect-version 2.2.0 --upstreams
+  --url http://127.0.0.1:3100/mcp \
+  --expect-version "$(.venv/bin/python scripts/bump_version.py --current)" --upstreams
 ```
 
 Repeat with the operator-confirmed HTTPS URL before submission. Use anonymous access

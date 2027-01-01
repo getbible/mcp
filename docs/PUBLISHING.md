@@ -66,11 +66,11 @@ green:
 3. Download `python-package-distributions`.
 4. Extract the downloaded ZIP. It contains the `.whl` and `.tar.gz` files.
 
-Test the wheel in a clean environment:
+From the directory containing the single extracted wheel, test it in a clean environment.
 
 ```bash
 python3 -m venv /tmp/getbible-mcp-artifact
-/tmp/getbible-mcp-artifact/bin/python -m pip install ./getbible_mcp-2.0.2-py3-none-any.whl
+/tmp/getbible-mcp-artifact/bin/python -m pip install ./getbible_mcp-*-py3-none-any.whl
 /tmp/getbible-mcp-artifact/bin/getbible-mcp --version
 ```
 
@@ -107,18 +107,19 @@ Environment name:      testpypi
 Then open **Actions → publish-testpypi → Run workflow**. The workflow repeats all validation,
 builds and smoke-tests the distributions, and publishes only if every gate passes.
 
-Verify from both indexes so runtime dependencies can come from production PyPI:
+From the tested checkout, verify the package from both indexes so runtime dependencies can
+come from production PyPI.
 
 ```bash
 python3 -m venv /tmp/getbible-mcp-testpypi
 /tmp/getbible-mcp-testpypi/bin/python -m pip install \
   --index-url https://test.pypi.org/simple/ \
   --extra-index-url https://pypi.org/simple/ \
-  getbible-mcp==2.0.2
+  "getbible-mcp==$(python3 scripts/bump_version.py --current)"
 /tmp/getbible-mcp-testpypi/bin/getbible-mcp --version
 ```
 
-Package versions are immutable on TestPyPI too. To test another upload after `2.0.2` exists there,
+Package versions are immutable on TestPyPI too. If this version already exists there,
 increment all version declarations before running the workflow again.
 
 ## One-time production PyPI setup
@@ -145,10 +146,10 @@ Every public version declaration must match:
 - `site/v2/manifest.json`
 - `site/manifest.json`
 
-Verify locally, using the intended release tag:
+Use the intended tag to verify the release locally. This example checks version 2.2.1.
 
 ```bash
-.venv/bin/python scripts/verify_release.py v2.0.2
+.venv/bin/python scripts/verify_release.py v2.2.1
 ./scripts/check
 ```
 
@@ -194,11 +195,11 @@ retries never hide unexpected files, checksum mismatches, malformed responses or
 
 ## Verify the publication
 
-After the workflow succeeds:
+After the workflow succeeds, run these commands from the released checkout.
 
 ```bash
 python3 -m venv /tmp/getbible-mcp-test
-/tmp/getbible-mcp-test/bin/python -m pip install getbible-mcp==2.0.2
+/tmp/getbible-mcp-test/bin/python -m pip install "getbible-mcp==$(python3 scripts/bump_version.py --current)"
 /tmp/getbible-mcp-test/bin/getbible-mcp --version
 ```
 
