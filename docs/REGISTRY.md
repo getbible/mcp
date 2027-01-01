@@ -18,16 +18,8 @@ the matching `getbible-mcp` version is published to PyPI:
 4. Authenticate using the Registry's domain ownership flow for `getbible.net`.
 5. Publish the metadata and inspect the resulting `net.getbible/mcp` entry.
 
-The package entry is:
-
-```json
-{
-  "registryType": "pypi",
-  "identifier": "getbible-mcp",
-  "version": "2.0.2",
-  "transport": {"type": "stdio"}
-}
-```
+Use the `packages` entry in [server.json](../server.json) from the released tag for the
+exact PyPI version and stdio transport settings.
 
 Do not advertise an unpublished package version. Package publication is described in
 [PUBLISHING.md](PUBLISHING.md).

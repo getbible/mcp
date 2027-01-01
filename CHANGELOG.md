@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.1 — 2027-01-01
+
+- Upgrade the Python MCP SDK from 2.3.0 to 2.4.1. The SDK now rejects excessively nested
+  JSON in Streamable HTTP requests before model validation.
+- Refresh the production dependency lock, including OpenTelemetry API 1.46.2, Starlette
+  1.11.2, Pydantic 2.14.4 and the matching MCP types.
+- Keep the study and full tool sets, both transports and all nine API contracts unchanged.
+
 ## 2.2.0
 
 - Add ten read-only tools for dictionary entries, commentary coverage and public Bible topics.
